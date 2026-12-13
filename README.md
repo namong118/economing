@@ -85,7 +85,7 @@ npm run cap:sync          # Android 빌드용 동기화
 
 앱 빌드에는 환경 변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` 가 필요합니다. `VITE_MOCK_AUTH=true` 로 두면 로그인 없이 화면을 확인할 수 있습니다.
 Edge Function에는 Supabase secret으로 `SOLAR_API_KEY`, `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`, `ECOS_API_KEY`, `KOSIS_API_KEY` 를 넣습니다.
-DB 스키마는 [`supabase/schema.sql`](supabase/schema.sql) 에 있습니다.
+DB 스키마는 [`supabase/schema.sql`](supabase/schema.sql) 에 있습니다. `solar` 함수를 배포하기 전에 [`supabase/solar-rate-limit.sql`](supabase/solar-rate-limit.sql) 을 먼저 실행해야 합니다.
 
 ## 기록
 
@@ -94,6 +94,9 @@ DB 스키마는 [`supabase/schema.sql`](supabase/schema.sql) 에 있습니다.
 
 ## 한계
 
-- LLM 호출 함수(`solar`)에 사용자 확인과 호출 횟수 제한이 없습니다.
+- LLM 호출 함수(`solar`)는 프롬프트를 앱에서 받습니다. 그래서 공개 키만 있으면 앱 밖에서도 부를 수 있습니다.
+  대신 함수가 입력 길이를 제한하고, 24시간 기준 호출 횟수를 셉니다(로그인 사용자 200회, 비로그인 IP 60회, 전체 3,000회).
+  IP는 해시로만 저장하고, 질문·답변 내용은 저장하지 않습니다([`supabase/solar-rate-limit.sql`](supabase/solar-rate-limit.sql)).
+  프롬프트를 서버로 옮겨 용도별 함수로 나누는 일은 남아 있습니다.
 - 콘텐츠 노출이 소수 용어에 몰리는 문제(상위 10개가 96.8%)는 콘텐츠를 늘려도 저절로 풀리지 않습니다. 최근 노출 이력에 따라 순위를 낮추는 로직이 따로 필요합니다.
 - 자동 테스트는 콘텐츠 정합성 검사뿐이고, 화면·기능 테스트는 수동으로 했습니다.
